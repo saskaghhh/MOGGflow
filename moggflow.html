@@ -180,8 +180,7 @@ html[data-theme="light"] .btn-primary { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.
    Полусфера-сугроб: основание совпадает с линией верха элемента,
    снег не заходит внутрь кнопки/карточки и не перекрывает её содержимое. */
 .card::before,
-.btn:not(.btn-ghost):not(.btn-link)::before,
-.play-btn::before {
+.btn:not(.btn-ghost):not(.btn-link)::before {
   content: "";
   position: absolute;
   left: 12px;
@@ -200,8 +199,8 @@ html[data-theme="light"] .btn-primary { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.
   left: 10px;
   right: 10px;
 }
-.card > *, .btn > *, .play-btn > * { position: relative; z-index: 1; }
-.card, .btn, .play-btn { position: relative; }
+.card > *, .btn > * { position: relative; z-index: 1; }
+.card, .btn { position: relative; }
 
 /* ---------- Экраны ---------- */
 .screen { min-height: calc(100vh - 90px); padding-bottom: 120px; }
@@ -452,7 +451,7 @@ html[data-theme="light"] .upload-card:hover { box-shadow: var(--panel-glow), 0 2
   height: calc(100dvh - 70px);
   min-height: 0;
   padding-top: 6px;
-  padding-bottom: 12px;
+  padding-bottom: 70px;    /* место под нижнюю панель управления */
   padding-left: clamp(10px, 2vw, 24px);
   padding-right: clamp(10px, 2vw, 24px);
 }
@@ -646,25 +645,60 @@ html[data-theme="light"] .cover-letter { color: #111; text-shadow: none; }
   margin-top: 8px;
 }
 
-/* Кнопки управления */
-.controls { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 8px 0 14px; }
-.controls .icon-btn { width: 38px; height: 38px; }
-.play-btn {
-  width: 60px; height: 60px;
+/* ---------- Нижняя панель управления плеером ----------
+   Маленькие кнопки, закреплённые внизу экрана по центру. */
+.control-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 30;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+}
+.control-bar[hidden] { display: none; }
+.control-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.bar-btn {
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   border: none;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.18s ease, transform 0.14s ease, color 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.bar-btn:hover { background: var(--ghost-hover); transform: translateY(-1px); }
+.bar-btn:active { transform: scale(0.94); }
+.bar-btn svg { display: block; }
+.bar-play {
+  width: 42px;
+  height: 42px;
   background: var(--btn-bg);
   color: var(--btn-fg);
-  cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  transition: transform 0.16s ease, background 0.2s ease;
-  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
-.play-btn:hover { transform: scale(1.05); background: var(--btn-hover); }
-.play-btn:active { transform: scale(0.96); }
-/* у круглой кнопки play шапка уже — по центру верхней точки круга */
-.play-btn::before { left: 17px; right: 17px; top: -9px; height: 9px; }
+.bar-play:hover { background: var(--btn-hover); }
+html[data-theme="light"] .bar-play { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22); }
+
+/* Кнопки управления (старый контейнер, если встретится) */
+.controls { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 8px 0 14px; }
 
 .control-row {
   display: flex;
@@ -839,8 +873,9 @@ html[data-theme="light"] .cover-letter { color: #111; text-shadow: none; }
 
 @media (max-width: 480px) {
   .btn-big { width: 100%; }
-  .controls { gap: 8px; }
-  .play-btn { width: 54px; height: 54px; }
+  .bar-btn { width: 32px; height: 32px; }
+  .bar-play { width: 40px; height: 40px; }
+  .control-bar { bottom: 10px; }
   .app-header { padding: 12px 12px 6px; }
   .hero-subtitle { margin-bottom: 22px; }
 }
@@ -997,26 +1032,6 @@ html[data-theme="light"] .cover-letter { color: #111; text-shadow: none; }
       </div>
     </div>
 
-    <!-- Управление -->
-    <div class="controls">
-      <button id="prevBtn" class="icon-btn" type="button" title="Предыдущий трек" aria-label="Предыдущий трек">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 6v12l-9-6z" /><rect x="5" y="5" width="2.4" height="14" rx="1" /></svg>
-      </button>
-      <button id="backBtn" class="icon-btn" type="button" title="Назад на 5 секунд" aria-label="Назад на 5 секунд">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
-      </button>
-      <button id="playBtn" class="play-btn" type="button" aria-label="Старт/пауза">
-        <svg id="playIcon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M7 4.5v15l13-7.5z" /></svg>
-        <svg id="pauseIcon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor" style="display:none"><rect x="6" y="4" width="4" height="16" rx="1.2" /><rect x="14" y="4" width="4" height="16" rx="1.2" /></svg>
-      </button>
-      <button id="forwardBtn" class="icon-btn" type="button" title="Вперёд на 5 секунд" aria-label="Вперёд на 5 секунд">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v5h-5" /></svg>
-      </button>
-      <button id="nextBtn" class="icon-btn" type="button" title="Следующий трек" aria-label="Следующий трек">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M5 6v12l9-6z" /><rect x="16.6" y="5" width="2.4" height="14" rx="1" /></svg>
-      </button>
-    </div>
-
     <div class="control-row">
       <div class="volume-box">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /></svg>
@@ -1054,6 +1069,28 @@ html[data-theme="light"] .cover-letter { color: #111; text-shadow: none; }
     </div>
   </section>
 </main>
+
+<!-- Нижняя панель управления плеером: маленькие кнопки внизу экрана -->
+<div id="controlBar" class="control-bar" hidden>
+  <div class="control-bar-inner">
+    <button id="prevBtn" class="bar-btn" type="button" title="Предыдущий трек" aria-label="Предыдущий трек">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 6v12l-9-6z" /><rect x="5" y="5" width="2.4" height="14" rx="1" /></svg>
+    </button>
+    <button id="backBtn" class="bar-btn" type="button" title="Назад на 5 секунд" aria-label="Назад на 5 секунд">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+    </button>
+    <button id="playBtn" class="bar-btn bar-play" type="button" aria-label="Старт/пауза">
+      <svg id="playIcon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7 4.5v15l13-7.5z" /></svg>
+      <svg id="pauseIcon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="display:none"><rect x="6" y="4" width="4" height="16" rx="1.2" /><rect x="14" y="4" width="4" height="16" rx="1.2" /></svg>
+    </button>
+    <button id="forwardBtn" class="bar-btn" type="button" title="Вперёд на 5 секунд" aria-label="Вперёд на 5 секунд">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v5h-5" /></svg>
+    </button>
+    <button id="nextBtn" class="bar-btn" type="button" title="Следующий трек" aria-label="Следующий трек">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M5 6v12l9-6z" /><rect x="16.6" y="5" width="2.4" height="14" rx="1" /></svg>
+    </button>
+  </div>
+</div>
 
 <!-- SVG-сугробы внизу экрана -->
 <svg class="snowdrift" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true">
@@ -1335,6 +1372,7 @@ html[data-theme="light"] .cover-letter { color: #111; text-shadow: none; }
   var cleanResult = $('cleanResult');
 
   var exitBtn = $('exitBtn');
+  var controlBar = $('controlBar');
   var editMetaBtn = $('editMetaBtn');
   var metaForm = $('metaForm');
   var metaTitle = $('metaTitle');
@@ -1607,11 +1645,148 @@ html[data-theme="light"] .cover-letter { color: #111; text-shadow: none; }
   }
   function saveTrackMeta(track) {
     lsSet('moggflow.meta.' + track.id, JSON.stringify({ title: track.title || '', artist: track.artist || '', text: track.text || '' }));
+    dbPutMeta({ id: track.id, title: track.title || '', artist: track.artist || '', text: track.text || '' });
   }
   var metaTimers = {};
   function saveTrackMetaDebounced(track) {
     clearTimeout(metaTimers[track.id]);
     metaTimers[track.id] = setTimeout(function () { saveTrackMeta(track); }, 350);
+  }
+
+  // =========================================================
+  //  СОХРАНЕНИЕ ЗАГРУЖЕННОГО (IndexedDB): аудио + названия/авторы/тексты
+  //  При следующем открытии страницы всё восстанавливается само.
+  // =========================================================
+  var DB_NAME = 'moggflow-db';
+  var DB_TRACKS = 'tracks';
+  var DB_META = 'meta';
+  var dbPromise = null;
+
+  function openDb() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(new Error('no indexedDB')); return; }
+      var req;
+      try { req = window.indexedDB.open(DB_NAME, 1); } catch (e) { reject(e); return; }
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(DB_TRACKS)) db.createObjectStore(DB_TRACKS, { keyPath: 'id' });
+        if (!db.objectStoreNames.contains(DB_META)) db.createObjectStore(DB_META, { keyPath: 'id' });
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+    return dbPromise;
+  }
+
+  function dbTx(storeName, mode, fn) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        try {
+          var tx = db.transaction(storeName, mode);
+          var store = tx.objectStore(storeName);
+          var req = fn(store);
+          tx.oncomplete = function () { resolve(req && 'result' in req ? req.result : true); };
+          tx.onerror = function () { reject(tx.error); };
+          tx.onabort = function () { reject(tx.error); };
+        } catch (e) { reject(e); }
+      });
+    });
+  }
+
+  function dbPutTrack(record) {
+    return dbTx(DB_TRACKS, 'readwrite', function (s) { return s.put(record); }).catch(function () {});
+  }
+  function dbPutMeta(record) {
+    return dbTx(DB_META, 'readwrite', function (s) { return s.put(record); }).catch(function () {});
+  }
+  function dbDeleteTrack(id) {
+    return Promise.all([
+      dbTx(DB_TRACKS, 'readwrite', function (s) { return s.delete(id); }).catch(function () {}),
+      dbTx(DB_META, 'readwrite', function (s) { return s.delete(id); }).catch(function () {})
+    ]);
+  }
+  function dbGetAll(storeName) {
+    return dbTx(storeName, 'readonly', function (s) { return s.getAll(); }).catch(function () { return []; });
+  }
+
+  // Сохранить трек (аудиофайл) в базу
+  function saveTrackToDb(track) {
+    if (!track || !track.file) return;
+    dbPutTrack({
+      id: track.id,
+      name: track.file.name,
+      type: track.file.type || 'audio/mpeg',
+      lastModified: track.file.lastModified || 0,
+      blob: track.file,
+      addedAt: track.addedAt || Date.now()
+    });
+  }
+
+  // Восстановление сохранённых треков при открытии страницы
+  function restoreSavedTracks() {
+    return Promise.all([dbGetAll(DB_TRACKS), dbGetAll(DB_META)]).then(function (res) {
+      var recs = res[0] || [];
+      var metas = res[1] || [];
+      if (!recs.length) return;
+
+      var metaById = {};
+      for (var m = 0; m < metas.length; m++) metaById[metas[m].id] = metas[m];
+      recs.sort(function (a, b) { return (a.addedAt || 0) - (b.addedAt || 0); });
+
+      var restored = 0;
+      for (var i = 0; i < recs.length; i++) {
+        var rec = recs[i];
+        if (!rec || !rec.blob) continue;
+        var exists = false;
+        for (var k = 0; k < state.tracks.length; k++) if (state.tracks[k].id === rec.id) { exists = true; break; }
+        if (exists) continue;
+        var file;
+        try {
+          file = new File([rec.blob], rec.name || 'track', { type: rec.type || 'audio/mpeg', lastModified: rec.lastModified || 0 });
+        } catch (e) {
+          // старые браузеры без конструктора File
+          file = rec.blob;
+          try { file.name = rec.name || 'track'; } catch (e2) {}
+        }
+        var meta = metaById[rec.id] || loadTrackMeta(rec.id) || {};
+        var track = {
+          id: rec.id,
+          file: file,
+          url: URL.createObjectURL(rec.blob),
+          title: (meta.title !== undefined && meta.title !== null && meta.title !== '') ? meta.title : baseNameOf(file),
+          artist: meta.artist || '',
+          text: meta.text || '',
+          cover: null,
+          duration: null,
+          addedAt: rec.addedAt || 0
+        };
+        state.tracks.push(track);
+        restored++;
+        // ID3-теги (название/автор/обложка) — если пользователь ничего не менял
+        (function (tr) {
+          parseId3(tr.file).then(function (tags) {
+            if (!tags) return;
+            var base = baseNameOf(tr.file);
+            if (tags.cover) tr.cover = tags.cover;
+            if (!meta.title && tags.title && (tr.title === base || !tr.title)) tr.title = tags.title;
+            if (!meta.artist && tags.artist && !tr.artist) tr.artist = tags.artist;
+            if (!queueList.contains(document.activeElement)) renderQueue();
+            if (!playerScreen.hidden) {
+              renderPlaylist();
+              if (currentTrack() === tr) updateNowPlaying();
+            }
+          });
+        })(track);
+      }
+
+      if (restored) {
+        if (state.selectedIndex < 0 || state.selectedIndex >= state.tracks.length) state.selectedIndex = 0;
+        renderQueue();
+        syncTextareaFromSelection();
+        toast('Восстановлено треков: ' + restored, 2500);
+      }
+    }).catch(function () {});
   }
 
   // Отображаемое название трека (если поле пустое — имя файла)
@@ -1648,11 +1823,14 @@ html[data-theme="light"] .cover-letter { color: #111; text-shadow: none; }
         artist: (stored && stored.artist) || '',
         text: (stored && stored.text) || '',
         cover: null,
-        duration: null
+        duration: null,
+        addedAt: Date.now()
       };
       state.tracks.push(track);
       if (firstAdded === -1) firstAdded = state.tracks.length - 1;
       added++;
+      // сохраняем трек в IndexedDB — при следующем открытии он восстановится
+      saveTrackToDb(track);
 
       // Читаем ID3-теги (название, автор, обложка)
       (function (tr, hasStored) {
@@ -1696,6 +1874,7 @@ html[data-theme="light"] .cover-letter { color: #111; text-shadow: none; }
     if (!tr) return;
     if (index === state.currentIndex) { audio.pause(); audio.removeAttribute('src'); state.currentIndex = -1; }
     try { URL.revokeObjectURL(tr.url); } catch (e) {}
+    dbDeleteTrack(tr.id);   // удаляем и из сохранённого хранилища
     state.tracks.splice(index, 1);
     if (state.currentIndex > index) state.currentIndex--;
     if (state.selectedIndex === index) state.selectedIndex = Math.min(index, state.tracks.length - 1);
@@ -1994,8 +2173,8 @@ html[data-theme="light"] .cover-letter { color: #111; text-shadow: none; }
     if (!playerScreen.hidden) startTextAuto();
   }
 
-  // ---------- Автопрокрутка текста: одна строка за 3 секунды ----------
-  var TEXT_LINE_MS = 3000;                       // столько времени занимает пролистывание одной строки
+  // ---------- Автопрокрутка текста: одна строка за 3,5 секунды ----------
+  var TEXT_LINE_MS = 3500;                       // столько времени занимает пролистывание одной строки
   var textAuto = { timer: null, last: 0, pos: 0, resumeTimer: null };
 
   // Высота одной строки текста в пикселях (по текущим стилям)
@@ -2081,10 +2260,12 @@ html[data-theme="light"] .cover-letter { color: #111; text-shadow: none; }
     if (name === 'player') {
       mainScreen.hidden = true;
       playerScreen.hidden = false;
+      controlBar.hidden = false;
       window.scrollTo(0, 0);
     } else {
       playerScreen.hidden = true;
       mainScreen.hidden = false;
+      controlBar.hidden = true;
       audio.pause();
       updatePlayIcon();
       stopFlipTimer();
@@ -2748,6 +2929,9 @@ html[data-theme="light"] .cover-letter { color: #111; text-shadow: none; }
     renderPlaylist();
     syncTextareaFromSelection();
     updatePlayIcon();
+
+    // восстанавливаем сохранённые треки (аудио, названия/авторы, тексты)
+    restoreSavedTracks();
 
     uiRaf = requestAnimationFrame(uiLoop);
   }

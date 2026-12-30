@@ -172,8 +172,7 @@ html[data-theme="light"] .btn-primary { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.
    Полусфера-сугроб: основание совпадает с линией верха элемента,
    снег не заходит внутрь кнопки/карточки и не перекрывает её содержимое. */
 .card::before,
-.btn:not(.btn-ghost):not(.btn-link)::before,
-.play-btn::before {
+.btn:not(.btn-ghost):not(.btn-link)::before {
   content: "";
   position: absolute;
   left: 12px;
@@ -192,8 +191,8 @@ html[data-theme="light"] .btn-primary { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.
   left: 10px;
   right: 10px;
 }
-.card > *, .btn > *, .play-btn > * { position: relative; z-index: 1; }
-.card, .btn, .play-btn { position: relative; }
+.card > *, .btn > * { position: relative; z-index: 1; }
+.card, .btn { position: relative; }
 
 /* ---------- Экраны ---------- */
 .screen { min-height: calc(100vh - 90px); padding-bottom: 120px; }
@@ -444,7 +443,7 @@ html[data-theme="light"] .upload-card:hover { box-shadow: var(--panel-glow), 0 2
   height: calc(100dvh - 70px);
   min-height: 0;
   padding-top: 6px;
-  padding-bottom: 12px;
+  padding-bottom: 70px;    /* место под нижнюю панель управления */
   padding-left: clamp(10px, 2vw, 24px);
   padding-right: clamp(10px, 2vw, 24px);
 }
@@ -638,25 +637,60 @@ html[data-theme="light"] .cover-letter { color: #111; text-shadow: none; }
   margin-top: 8px;
 }
 
-/* Кнопки управления */
-.controls { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 8px 0 14px; }
-.controls .icon-btn { width: 38px; height: 38px; }
-.play-btn {
-  width: 60px; height: 60px;
+/* ---------- Нижняя панель управления плеером ----------
+   Маленькие кнопки, закреплённые внизу экрана по центру. */
+.control-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 30;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+}
+.control-bar[hidden] { display: none; }
+.control-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.bar-btn {
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   border: none;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.18s ease, transform 0.14s ease, color 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.bar-btn:hover { background: var(--ghost-hover); transform: translateY(-1px); }
+.bar-btn:active { transform: scale(0.94); }
+.bar-btn svg { display: block; }
+.bar-play {
+  width: 42px;
+  height: 42px;
   background: var(--btn-bg);
   color: var(--btn-fg);
-  cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  transition: transform 0.16s ease, background 0.2s ease;
-  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
-.play-btn:hover { transform: scale(1.05); background: var(--btn-hover); }
-.play-btn:active { transform: scale(0.96); }
-/* у круглой кнопки play шапка уже — по центру верхней точки круга */
-.play-btn::before { left: 17px; right: 17px; top: -9px; height: 9px; }
+.bar-play:hover { background: var(--btn-hover); }
+html[data-theme="light"] .bar-play { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22); }
+
+/* Кнопки управления (старый контейнер, если встретится) */
+.controls { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 8px 0 14px; }
 
 .control-row {
   display: flex;
@@ -831,8 +865,9 @@ html[data-theme="light"] .cover-letter { color: #111; text-shadow: none; }
 
 @media (max-width: 480px) {
   .btn-big { width: 100%; }
-  .controls { gap: 8px; }
-  .play-btn { width: 54px; height: 54px; }
+  .bar-btn { width: 32px; height: 32px; }
+  .bar-play { width: 40px; height: 40px; }
+  .control-bar { bottom: 10px; }
   .app-header { padding: 12px 12px 6px; }
   .hero-subtitle { margin-bottom: 22px; }
 }

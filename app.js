@@ -31,6 +31,7 @@
   var cleanResult = $('cleanResult');
 
   var exitBtn = $('exitBtn');
+  var controlBar = $('controlBar');
   var editMetaBtn = $('editMetaBtn');
   var metaForm = $('metaForm');
   var metaTitle = $('metaTitle');
@@ -303,11 +304,148 @@
   }
   function saveTrackMeta(track) {
     lsSet('moggflow.meta.' + track.id, JSON.stringify({ title: track.title || '', artist: track.artist || '', text: track.text || '' }));
+    dbPutMeta({ id: track.id, title: track.title || '', artist: track.artist || '', text: track.text || '' });
   }
   var metaTimers = {};
   function saveTrackMetaDebounced(track) {
     clearTimeout(metaTimers[track.id]);
     metaTimers[track.id] = setTimeout(function () { saveTrackMeta(track); }, 350);
+  }
+
+  // =========================================================
+  //  СОХРАНЕНИЕ ЗАГРУЖЕННОГО (IndexedDB): аудио + названия/авторы/тексты
+  //  При следующем открытии страницы всё восстанавливается само.
+  // =========================================================
+  var DB_NAME = 'moggflow-db';
+  var DB_TRACKS = 'tracks';
+  var DB_META = 'meta';
+  var dbPromise = null;
+
+  function openDb() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(new Error('no indexedDB')); return; }
+      var req;
+      try { req = window.indexedDB.open(DB_NAME, 1); } catch (e) { reject(e); return; }
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(DB_TRACKS)) db.createObjectStore(DB_TRACKS, { keyPath: 'id' });
+        if (!db.objectStoreNames.contains(DB_META)) db.createObjectStore(DB_META, { keyPath: 'id' });
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+    return dbPromise;
+  }
+
+  function dbTx(storeName, mode, fn) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        try {
+          var tx = db.transaction(storeName, mode);
+          var store = tx.objectStore(storeName);
+          var req = fn(store);
+          tx.oncomplete = function () { resolve(req && 'result' in req ? req.result : true); };
+          tx.onerror = function () { reject(tx.error); };
+          tx.onabort = function () { reject(tx.error); };
+        } catch (e) { reject(e); }
+      });
+    });
+  }
+
+  function dbPutTrack(record) {
+    return dbTx(DB_TRACKS, 'readwrite', function (s) { return s.put(record); }).catch(function () {});
+  }
+  function dbPutMeta(record) {
+    return dbTx(DB_META, 'readwrite', function (s) { return s.put(record); }).catch(function () {});
+  }
+  function dbDeleteTrack(id) {
+    return Promise.all([
+      dbTx(DB_TRACKS, 'readwrite', function (s) { return s.delete(id); }).catch(function () {}),
+      dbTx(DB_META, 'readwrite', function (s) { return s.delete(id); }).catch(function () {})
+    ]);
+  }
+  function dbGetAll(storeName) {
+    return dbTx(storeName, 'readonly', function (s) { return s.getAll(); }).catch(function () { return []; });
+  }
+
+  // Сохранить трек (аудиофайл) в базу
+  function saveTrackToDb(track) {
+    if (!track || !track.file) return;
+    dbPutTrack({
+      id: track.id,
+      name: track.file.name,
+      type: track.file.type || 'audio/mpeg',
+      lastModified: track.file.lastModified || 0,
+      blob: track.file,
+      addedAt: track.addedAt || Date.now()
+    });
+  }
+
+  // Восстановление сохранённых треков при открытии страницы
+  function restoreSavedTracks() {
+    return Promise.all([dbGetAll(DB_TRACKS), dbGetAll(DB_META)]).then(function (res) {
+      var recs = res[0] || [];
+      var metas = res[1] || [];
+      if (!recs.length) return;
+
+      var metaById = {};
+      for (var m = 0; m < metas.length; m++) metaById[metas[m].id] = metas[m];
+      recs.sort(function (a, b) { return (a.addedAt || 0) - (b.addedAt || 0); });
+
+      var restored = 0;
+      for (var i = 0; i < recs.length; i++) {
+        var rec = recs[i];
+        if (!rec || !rec.blob) continue;
+        var exists = false;
+        for (var k = 0; k < state.tracks.length; k++) if (state.tracks[k].id === rec.id) { exists = true; break; }
+        if (exists) continue;
+        var file;
+        try {
+          file = new File([rec.blob], rec.name || 'track', { type: rec.type || 'audio/mpeg', lastModified: rec.lastModified || 0 });
+        } catch (e) {
+          // старые браузеры без конструктора File
+          file = rec.blob;
+          try { file.name = rec.name || 'track'; } catch (e2) {}
+        }
+        var meta = metaById[rec.id] || loadTrackMeta(rec.id) || {};
+        var track = {
+          id: rec.id,
+          file: file,
+          url: URL.createObjectURL(rec.blob),
+          title: (meta.title !== undefined && meta.title !== null && meta.title !== '') ? meta.title : baseNameOf(file),
+          artist: meta.artist || '',
+          text: meta.text || '',
+          cover: null,
+          duration: null,
+          addedAt: rec.addedAt || 0
+        };
+        state.tracks.push(track);
+        restored++;
+        // ID3-теги (название/автор/обложка) — если пользователь ничего не менял
+        (function (tr) {
+          parseId3(tr.file).then(function (tags) {
+            if (!tags) return;
+            var base = baseNameOf(tr.file);
+            if (tags.cover) tr.cover = tags.cover;
+            if (!meta.title && tags.title && (tr.title === base || !tr.title)) tr.title = tags.title;
+            if (!meta.artist && tags.artist && !tr.artist) tr.artist = tags.artist;
+            if (!queueList.contains(document.activeElement)) renderQueue();
+            if (!playerScreen.hidden) {
+              renderPlaylist();
+              if (currentTrack() === tr) updateNowPlaying();
+            }
+          });
+        })(track);
+      }
+
+      if (restored) {
+        if (state.selectedIndex < 0 || state.selectedIndex >= state.tracks.length) state.selectedIndex = 0;
+        renderQueue();
+        syncTextareaFromSelection();
+        toast('Восстановлено треков: ' + restored, 2500);
+      }
+    }).catch(function () {});
   }
 
   // Отображаемое название трека (если поле пустое — имя файла)
@@ -344,11 +482,14 @@
         artist: (stored && stored.artist) || '',
         text: (stored && stored.text) || '',
         cover: null,
-        duration: null
+        duration: null,
+        addedAt: Date.now()
       };
       state.tracks.push(track);
       if (firstAdded === -1) firstAdded = state.tracks.length - 1;
       added++;
+      // сохраняем трек в IndexedDB — при следующем открытии он восстановится
+      saveTrackToDb(track);
 
       // Читаем ID3-теги (название, автор, обложка)
       (function (tr, hasStored) {
@@ -392,6 +533,7 @@
     if (!tr) return;
     if (index === state.currentIndex) { audio.pause(); audio.removeAttribute('src'); state.currentIndex = -1; }
     try { URL.revokeObjectURL(tr.url); } catch (e) {}
+    dbDeleteTrack(tr.id);   // удаляем и из сохранённого хранилища
     state.tracks.splice(index, 1);
     if (state.currentIndex > index) state.currentIndex--;
     if (state.selectedIndex === index) state.selectedIndex = Math.min(index, state.tracks.length - 1);
@@ -690,8 +832,8 @@
     if (!playerScreen.hidden) startTextAuto();
   }
 
-  // ---------- Автопрокрутка текста: одна строка за 3 секунды ----------
-  var TEXT_LINE_MS = 3000;                       // столько времени занимает пролистывание одной строки
+  // ---------- Автопрокрутка текста: одна строка за 3,5 секунды ----------
+  var TEXT_LINE_MS = 3500;                       // столько времени занимает пролистывание одной строки
   var textAuto = { timer: null, last: 0, pos: 0, resumeTimer: null };
 
   // Высота одной строки текста в пикселях (по текущим стилям)
@@ -777,10 +919,12 @@
     if (name === 'player') {
       mainScreen.hidden = true;
       playerScreen.hidden = false;
+      controlBar.hidden = false;
       window.scrollTo(0, 0);
     } else {
       playerScreen.hidden = true;
       mainScreen.hidden = false;
+      controlBar.hidden = true;
       audio.pause();
       updatePlayIcon();
       stopFlipTimer();
@@ -1444,6 +1588,9 @@
     renderPlaylist();
     syncTextareaFromSelection();
     updatePlayIcon();
+
+    // восстанавливаем сохранённые треки (аудио, названия/авторы, тексты)
+    restoreSavedTracks();
 
     uiRaf = requestAnimationFrame(uiLoop);
   }
