@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#050505"/>
+  <!-- снежинка -->
+  <g stroke="#ffffff" stroke-width="2.2" stroke-linecap="round">
+    <path d="M32 10v44M12.9 21v22M51.1 21v22"/>
+    <path d="M32 16l-4-4M32 16l4-4M32 48l-4 4M32 48l4 4"/>
+  </g>
+  <!-- нота -->
+  <g fill="#ffffff">
+    <circle cx="27" cy="41" r="4.6"/>
+    <rect x="30.4" y="22" width="2.8" height="19" rx="1.2"/>
+    <path d="M33.2 22c4 .6 6.6 2.6 7.4 6.2-1.6-1.8-3.8-2.8-7.4-3.2z"/>
+  </g>
+</svg>

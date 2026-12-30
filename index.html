@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="MOGGflow — плеер с текстом песни: загрузите одну или несколько песен и текст, слушайте с плавными переходами.">
+<meta name="theme-color" content="#050505">
+<title>MOGGflow — плеер с текстом песни</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+
+<!-- Фоновые снежинки -->
+<canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+<!-- Шапка -->
+<header class="app-header">
+  <div class="logo">
+    <svg class="logo-mark" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+      <path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17"/>
+      <path d="M12 5 9.6 3.2M12 5l2.4-1.8M12 19l-2.4 1.8M12 19l2.4 1.8"/>
+    </svg>
+    <span class="logo-text">MOGGflow</span>
+  </div>
+  <div class="header-actions">
+    <button id="themeToggle" class="icon-btn" type="button" title="Переключить тему" aria-label="Переключить тему" aria-pressed="false">
+      <svg id="themeIconMoon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg id="themeIconSun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <a class="btn btn-ghost btn-small" href="https://t.me/MOGGflow" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M21.9 3.4 19.4 20.1c-.2 1-.8 1.2-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-1 .5l.4-4.7 8.5-7.7c.4-.3-.1-.5-.6-.2L5.7 13l-4.6-1.4c-1-.3-1-1 .2-1.5l18-7c.8-.3 1.5.2 1.6 1.3z"/></svg>
+      Telegram-канал
+    </a>
+  </div>
+</header>
+
+<!-- ============ ГЛАВНЫЙ ЭКРАН ============ -->
+<main id="mainScreen" class="screen">
+  <section class="hero">
+    <h1 class="hero-title">MOGGflow</h1>
+    <p class="hero-subtitle">Загрузите одну или несколько песен и обязательно добавьте текст. Сайт включит музыку, покажет текст на странице проигрывания и будет переворачивать мини-окошко с обложкой, названием и автором.</p>
+
+    <div class="upload-grid">
+      <!-- Загрузка песен (можно сразу несколько) -->
+      <label class="card upload-card" id="songCard">
+        <input type="file" id="audioInput" accept="audio/*" multiple aria-label="Файлы песен (аудио), можно несколько" hidden>
+        <span class="card-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </span>
+        <span class="card-title">Загрузить песни</span>
+        <span class="card-hint" id="audioHint">MP3, WAV, OGG, M4A… можно сразу несколько</span>
+        <span class="card-cta">Выбрать файлы</span>
+      </label>
+
+      <!-- Загрузка текста -->
+      <div class="card lyrics-card" id="lyricsCard">
+        <div class="lyrics-head">
+          <span class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>
+          </span>
+          <div class="lyrics-head-text">
+            <div class="card-title">Текст песни <span class="required">обязательно</span></div>
+            <div class="card-hint" id="lyricsTargetHint">.txt или вставьте текст ниже</div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-small" id="loadLyricsBtn">Выбрать файл</button>
+          <input type="file" id="lyricsInput" accept=".txt,text/plain" aria-label="Файл с текстом песни (.txt)" hidden>
+        </div>
+        <textarea id="lyricsTextarea" class="lyrics-textarea" placeholder="Вставьте сюда слова песни…" aria-label="Текст песни" spellcheck="false"></textarea>
+        <div class="lyrics-file" id="lyricsFileName" hidden></div>
+      </div>
+    </div>
+
+    <!-- Выбранные треки (очередь на главном экране) -->
+    <ul id="queueList" class="queue-list" aria-label="Выбранные треки" hidden></ul>
+
+    <button id="startBtn" class="btn btn-primary btn-big" disabled>Начать проигрывание</button>
+    <p class="hint" id="startHint">Сначала загрузите песню и текст</p>
+
+    <!-- Памятка -->
+    <details class="tips" id="tipsBlock">
+      <summary>Памятка: как подготовить текст <span class="tips-arrow">▾</span></summary>
+      <div class="tips-body">
+        <ul>
+          <li>Уберите служебные пометки: «Припев», «Куплет», «Вступление», «Бридж», «Outro», «Intro», «Chorus», «Verse», «[Куплет 1]» и т.п.</li>
+          <li>Уберите пустые строки и лишние пробелы.</li>
+          <li>Уберите таймкоды вида <code>[00:12.34]</code> — они на странице не нужны.</li>
+          <li>Уберите повторяющиеся строки, если не хотите их видеть.</li>
+        </ul>
+        <div class="tips-example">
+          <div class="tips-example-title">Пример правильного текста:</div>
+          <pre>Добро пожаловать<br>в зимний вечер<br>под снегом и огнями</pre>
+        </div>
+        <button id="cleanBtn" class="btn btn-small">Очистить от служебных строк</button>
+        <div id="cleanResult" class="clean-result" hidden></div>
+      </div>
+    </details>
+  </section>
+</main>
+
+<!-- ============ ЭКРАН ПРОИГРЫВАНИЯ ============ -->
+<main id="playerScreen" class="screen player-layout" hidden>
+  <!-- Левая колонка: плеер -->
+  <section class="player-col card">
+    <div class="player-scroll">
+    <div class="player-top">
+      <button id="exitBtn" class="btn btn-ghost btn-small" type="button">← Назад</button>
+      <button id="editMetaBtn" class="btn btn-ghost btn-small" type="button" aria-expanded="false">Изменить название</button>
+    </div>
+
+    <!-- Форма правки названия и автора -->
+    <form id="metaForm" class="meta-form" hidden>
+      <label class="meta-label">Название
+        <input id="metaTitle" type="text" maxlength="120" autocomplete="off" placeholder="Название трека">
+      </label>
+      <label class="meta-label">Автор
+        <input id="metaArtist" type="text" maxlength="120" autocomplete="off" placeholder="Исполнитель">
+      </label>
+      <div class="meta-actions">
+        <button type="submit" class="btn btn-small">Сохранить</button>
+        <button type="button" id="metaCancelBtn" class="btn btn-small btn-ghost">Отмена</button>
+      </div>
+    </form>
+
+    <!-- Мини-окошко: аватарка + название + автор ↔ видео (переворот каждые 10 секунд) -->
+    <div class="flip-card" id="flipCard" aria-label="Карточка трека">
+      <div class="flip-inner">
+        <div class="flip-face flip-front" id="flipFront">
+          <div class="cover" id="cover"><span class="cover-letter" id="coverLetter">M</span></div>
+          <div class="flip-title" id="flipTitle">Название трека</div>
+          <div class="flip-artist" id="flipArtist">Автор</div>
+        </div>
+        <div class="flip-face flip-back" id="flipBack" aria-hidden="true">
+          <video id="flipVideo" muted loop playsinline preload="metadata" disablepictureinpicture></video>
+          <span class="flip-back-tag">MOGGflow</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Прогресс -->
+    <div class="progress-wrap" id="progressWrap" role="slider" aria-label="Прогресс трека" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+        <div class="progress-thumb" id="progressThumb"></div>
+      </div>
+      <div class="progress-times">
+        <span id="currentTime">0:00</span>
+        <span id="duration">0:00</span>
+      </div>
+    </div>
+
+    <!-- Управление -->
+    <div class="controls">
+      <button id="prevBtn" class="icon-btn" type="button" title="Предыдущий трек" aria-label="Предыдущий трек">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 6v12l-9-6z"/><rect x="5" y="5" width="2.4" height="14" rx="1"/></svg>
+      </button>
+      <button id="backBtn" class="icon-btn" type="button" title="Назад на 5 секунд" aria-label="Назад на 5 секунд">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+      </button>
+      <button id="playBtn" class="play-btn" type="button" aria-label="Старт/пауза">
+        <svg id="playIcon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
+        <svg id="pauseIcon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor" style="display:none"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>
+      </button>
+      <button id="forwardBtn" class="icon-btn" type="button" title="Вперёд на 5 секунд" aria-label="Вперёд на 5 секунд">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
+      </button>
+      <button id="nextBtn" class="icon-btn" type="button" title="Следующий трек" aria-label="Следующий трек">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M5 6v12l9-6z"/><rect x="16.6" y="5" width="2.4" height="14" rx="1"/></svg>
+      </button>
+    </div>
+
+    <div class="control-row">
+      <div class="volume-box">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+        <input type="range" id="volume" min="0" max="1" step="0.01" value="0.8" aria-label="Громкость">
+      </div>
+      <select id="speed" class="select" aria-label="Скорость">
+        <option value="0.75">0.75x</option>
+        <option value="1" selected>1x</option>
+        <option value="1.25">1.25x</option>
+      </select>
+    </div>
+
+    <!-- Визуализатор -->
+    <canvas id="visualizer" class="visualizer" width="320" height="56" aria-hidden="true"></canvas>
+
+    <!-- Очередь треков -->
+    <div class="playlist-box">
+      <div class="playlist-head">
+        <span>Очередь</span>
+        <span id="playlistCount"></span>
+      </div>
+      <ol id="playlist" class="playlist"></ol>
+    </div>
+    </div>
+  </section>
+
+  <!-- Правая колонка: текст песни -->
+  <section class="text-col card">
+    <div class="text-header">
+      <span class="text-label">Текст песни</span>
+      <span class="text-hint">прокручивайте вниз</span>
+    </div>
+    <div class="text-scroll" id="textScroll">
+      <div class="song-text" id="songText"></div>
+    </div>
+  </section>
+</main>
+
+<!-- SVG-сугробы внизу экрана -->
+<svg class="snowdrift" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0,70 C120,20 260,30 400,60 C560,95 700,90 880,55 C1060,25 1240,40 1440,70 L1440,110 L0,110 Z" class="drift-back"/>
+  <path d="M0,88 C160,50 340,70 520,88 C720,110 920,80 1140,72 C1300,66 1380,86 1440,88 L1440,110 L0,110 Z" class="drift-front"/>
+</svg>
+
+<script src="snow.js"></script>
+<script src="lyrics.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

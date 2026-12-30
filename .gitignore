@@ -1,0 +1,4 @@
+# Служебные артефакты проверки и вложений
+.office-verify/
+.multitool/
+*.transcript.txt
