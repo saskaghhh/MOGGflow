@@ -4,6 +4,8 @@
 
 Telegram-канал: **https://t.me/MOGGflow**
 
+Сайт на GitHub Pages: **https://saskaghhh.github.io/MOGGflow/** (репозиторий: https://github.com/saskaghhh/MOGGflow)
+
 ---
 
 ## Возможности
